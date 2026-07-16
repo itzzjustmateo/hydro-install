@@ -14,18 +14,19 @@ jobs:
     name: ShellCheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run ShellCheck
-        uses: ludeeus/action-shellcheck@master
+        uses: ludeeus/action-shellcheck@2.0.0
         with:
           severity: warning
-          ignore: manual-guides
+          ignore_paths:
+            - manual-guides
 
   syntax:
     name: Bash Syntax Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check syntax of all shell scripts
         run: |
           failed=0
@@ -43,7 +44,7 @@ jobs:
     name: Executable Permissions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify all shell scripts are executable
         run: |
           failed=0

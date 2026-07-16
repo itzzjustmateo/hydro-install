@@ -25,6 +25,7 @@ This guide provides step-by-step instructions for manually installing the Wings 
 ## System Requirements
 
 ### Minimum Requirements
+
 | Component | Specification |
 |-----------|--------------|
 | **CPU** | 2 cores (x86_64 or ARM64) |
@@ -35,6 +36,7 @@ This guide provides step-by-step instructions for manually installing the Wings 
 | **Virtualization** | KVM, VMware, Xen, or bare metal (OpenVZ/LXC **not supported**) |
 
 ### Recommended Requirements
+
 | Component | Specification |
 |-----------|--------------|
 | **CPU** | 4+ cores |
@@ -43,6 +45,7 @@ This guide provides step-by-step instructions for manually installing the Wings 
 | **Network** | Both IPv4 and IPv6 |
 
 ### Important: Docker Compatibility
+
 Wings requires Docker to run game servers in isolated containers. Before proceeding, verify your virtualization supports Docker:
 
 ```bash
@@ -70,6 +73,7 @@ Both variants speak the same Wings protocol and are configured identically from 
 ## Prerequisites
 
 Before beginning:
+
 - Root access to a dedicated server or VPS
 - A domain name or subdomain pointing to this server (e.g. `node.yourdomain.com`), or its public IP
 - A running Hydrodactyl Panel you can connect this node to
@@ -90,6 +94,7 @@ dnf update -y                 # Rocky/AlmaLinux
 ## Step 2: Install Docker
 
 ### Ubuntu
+
 ```bash
 apt install -y apt-transport-https ca-certificates curl gnupg lsb-release
 
@@ -102,6 +107,7 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
 ### Debian
+
 ```bash
 apt install -y apt-transport-https ca-certificates curl gnupg lsb-release
 
@@ -114,6 +120,7 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
 ### Rocky Linux/AlmaLinux
+
 ```bash
 dnf install -y yum-utils
 yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
@@ -121,6 +128,7 @@ dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
 ### Start Docker
+
 ```bash
 systemctl enable --now docker
 docker --version
@@ -147,6 +155,7 @@ usermod -aG docker pterodactyl
 ## Step 4: Download and Install Wings
 
 ### Create Directories
+
 ```bash
 mkdir -p /etc/pterodactyl
 mkdir -p /var/lib/pterodactyl/volumes /var/lib/pterodactyl/archives /var/lib/pterodactyl/backups
@@ -166,6 +175,7 @@ chmod 755 /etc/pterodactyl
 Pick the block matching the variant you chose in [Choosing a Variant](#choosing-a-variant-wings-go-vs-wings-rs-rust):
 
 **Wings (Go):**
+
 ```bash
 ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 curl -Lo /usr/local/bin/wings "https://github.com/pterodactyl/wings/releases/latest/download/wings_linux_${ARCH}"
@@ -173,6 +183,7 @@ chmod +x /usr/local/bin/wings
 ```
 
 **wings-rs (Rust):**
+
 ```bash
 ARCH=$(uname -m)  # keeps x86_64 / aarch64 as-is
 curl -Lo /usr/local/bin/wings "https://github.com/calagopus/wings/releases/latest/download/wings-rs-${ARCH}-linux"
@@ -180,11 +191,13 @@ chmod +x /usr/local/bin/wings
 ```
 
 ### Verify the Binary
+
 ```bash
 /usr/local/bin/wings --version
 ```
 
 ### Record the Installed Version
+
 The panel/auto-updater tooling tracks the installed version via this file. Capture the release tag you actually downloaded (e.g. `v1.11.13`) rather than typing a placeholder:
 
 ```bash
@@ -232,21 +245,25 @@ This works identically for both the Go and Rust variants. Re-run the same comman
 If this node has its own FQDN pointing at it, obtain a Let's Encrypt certificate:
 
 **Ubuntu/Debian:**
+
 ```bash
 apt install -y certbot
 ```
 
 **Rocky Linux/AlmaLinux:**
+
 ```bash
 dnf install -y certbot
 ```
 
 **Then, on any OS:**
+
 ```bash
 certbot certonly --standalone -d node.yourdomain.com --non-interactive --agree-tos --email your@email.com
 ```
 
 Enable SSL and point Wings at the certificate:
+
 ```bash
 sed -i 's/enabled: false/enabled: true/' /etc/pterodactyl/config.yml
 sed -i "s|certificate: .*|certificate: /etc/letsencrypt/live/node.yourdomain.com/fullchain.pem|" /etc/pterodactyl/config.yml
@@ -273,6 +290,7 @@ If you don't have a per-node FQDN (e.g. this node shares the panel's certificate
 ## Step 8: Systemd Service
 
 Create `/etc/systemd/system/wings.service`:
+
 ```ini
 [Unit]
 Description=Hydrodactyl Wings Daemon
@@ -300,6 +318,7 @@ WantedBy=multi-user.target
 ```
 
 Enable and start it:
+
 ```bash
 systemctl daemon-reload
 systemctl enable --now wings
@@ -313,6 +332,7 @@ journalctl -u wings -f
 ## Step 9: Firewall Configuration
 
 ### UFW (Ubuntu/Debian)
+
 ```bash
 ufw allow 22/tcp          # SSH
 ufw allow 80/tcp          # HTTP (certbot renewal)
@@ -330,6 +350,7 @@ ufw enable
 ```
 
 ### FirewallD (Rocky/AlmaLinux)
+
 ```bash
 firewall-cmd --permanent --add-service=http
 firewall-cmd --permanent --add-service=https
@@ -345,12 +366,14 @@ firewall-cmd --reload
 ## Verification
 
 ### Check Wings Status
+
 ```bash
 systemctl status wings
 journalctl -u wings -f
 ```
 
 ### Check the API
+
 ```bash
 # If you enabled SSL in Step 7, use https; otherwise use http
 curl -k https://localhost:8080/api/system   # SSL enabled
@@ -359,11 +382,13 @@ curl http://localhost:8080/api/system       # SSL not configured
 ```
 
 ### Check in the Panel
+
 - Go to **Admin** → **Nodes** in the panel
 - Your node should show as **Healthy** (green heart icon)
 - If it's unhealthy, see [Troubleshooting](#troubleshooting) below
 
 ### Create a Test Server
+
 1. In the panel, go to your Node → **Allocations** and create one (e.g. IP `0.0.0.0`, port `25565`)
 2. Go to **Servers** → **Create New**, select a Nest/Egg (e.g. Minecraft), your node, and the allocation
 3. Create and start the server - it should install and start successfully
@@ -379,6 +404,7 @@ journalctl -u wings -n 50
 ```
 
 Common causes:
+
 - Docker isn't running: `systemctl start docker`
 - Config file missing/invalid: `cat /etc/pterodactyl/config.yml`
 - Port 8080 already in use: `ss -tlnp | grep 8080`
@@ -386,12 +412,14 @@ Common causes:
 ### Node Shows as Unhealthy in the Panel
 
 **Check:**
+
 1. Wings is running: `systemctl status wings`
 2. Firewall allows port 8080
 3. SSL certificate is valid (if using HTTPS)
 4. Token/node values in `/etc/pterodactyl/config.yml` match what the panel expects
 
 **Test from the panel server:**
+
 ```bash
 # If you enabled SSL in Step 7, use https; otherwise use http
 curl -v https://node.yourdomain.com:8080   # SSL enabled
@@ -410,6 +438,7 @@ docker run hello-world
 ### Reconfiguring Wings
 
 If you need to point Wings at a different panel/node, or the config gets corrupted, just re-run the configure command from [Step 6](#step-6-configure-wings):
+
 ```bash
 cd /etc/pterodactyl && wings configure --panel-url "https://panel.yourdomain.com" --token "<token>" --node "<node-id>"
 systemctl restart wings
@@ -424,6 +453,7 @@ systemctl restart wings
 Stop Wings, download the new binary over the old one, then restart. Use the block matching the variant you actually installed in [Step 4](#step-4-download-and-install-wings) - downloading the wrong one will overwrite your binary with an incompatible variant.
 
 **Wings (Go):**
+
 ```bash
 systemctl stop wings
 
@@ -436,6 +466,7 @@ systemctl status wings
 ```
 
 **wings-rs (Rust):**
+
 ```bash
 systemctl stop wings
 
@@ -457,10 +488,10 @@ Wings data directories (`/var/lib/pterodactyl/volumes`, `/archives`, `/backups`)
 
 ## Support
 
-- Wings Issues: https://github.com/pterodactyl/wings/issues
-- Wings-RS Issues: https://github.com/calagopus/wings/issues
-- Hydrodactyl Issues: https://github.com/BlueprintFramework/hydrodactyl/issues
-- Docker Docs: https://docs.docker.com/
+- Wings Issues: <https://github.com/pterodactyl/wings/issues>
+- Wings-RS Issues: <https://github.com/calagopus/wings/issues>
+- Hydrodactyl Issues: <https://github.com/BlueprintFramework/hydrodactyl/issues>
+- Docker Docs: <https://docs.docker.com/>
 
 ---
 
